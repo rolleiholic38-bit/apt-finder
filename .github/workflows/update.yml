@@ -1,0 +1,73 @@
+name: 자동 업데이트
+
+on:
+  schedule:
+    - cron: "0 19 * * *"   # 매일 새벽 4시 (한국 시간)
+  workflow_dispatch:
+    inputs:
+      zigbang:
+        description: "직방 시세도 지금 다시 받기"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 직방 단지·시세 (일주일마다)
+        if: github.event_name != 'push'
+        env:
+          FORCE: ${{ inputs.zigbang && '1' || '0' }}
+        run: node scripts/fetch-zigbang.mjs
+
+      - name: 직방 결과 저장
+        if: github.event_name != 'push'
+        run: |
+          if ! git diff --quiet data/; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/
+            git commit -m "직방 단지·시세 갱신"
+            git push
+          fi
+
+      - name: 국토부 실거래가 (매일)
+        if: github.event_name != 'push'
+        env:
+          MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
+        run: node scripts/fetch-molit.mjs /tmp/trades.json
+
+      - name: 앱 데이터 만들기
+        run: node scripts/build.mjs /tmp/trades.json
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

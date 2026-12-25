@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>조건으로 아파트 찾기</title>
+<meta name="claude:search" content="수도권 아파트 단지를 조건으로 거르는 검색 도구입니다. 가장 가까운 역까지 거리, 그 역에서 고른 서울 역까지 지하철 시간, 최대 매매가를 넣으면 맞는 단지를 목록으로 보여 줍니다. 각 단지는 네이버부동산 매물, 네이버지도, 카카오맵으로 바로 열립니다. 부동산 필터, 출퇴근 시간 검색기와 비슷합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#ffffff,#1d1f22);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5b6068,#a2a7ae);--line:light-dark(#d3d5d9,#2e3136);--acc:#ff4f00;--acc2:light-dark(#c43c00,#ff7a3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Geist",system-ui,sans-serif;overflow-x:clip}
+.num{font-family:"Geist","IBM Plex Sans KR",sans-serif;font-variant-numeric:tabular-nums}
+header,main,footer{max-width:1240px;margin:0 auto;padding:0 16px}
+header{padding-top:22px;padding-bottom:6px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0 0 6px;font-weight:600;letter-spacing:-.02em}
+.sub{color:var(--mute);margin:0;font-size:15px}
+.panel{background:var(--ink);color:var(--bg);border-radius:18px;padding:18px;margin:16px 0;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.panel label{display:block;font-size:14px;opacity:.8;margin-bottom:6px}
+.val{font-size:30px;font-weight:600;line-height:1.1;display:block;margin-bottom:6px}
+.val small{font-size:15px;font-weight:500;opacity:.75}
+input[type=range]{width:100%;accent-color:var(--acc);height:44px;margin:0}
+input[type=text],input[list],select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid #555a62;background:#22252a;color:#f1f2f4;min-height:44px}
+:root[data-theme=light] .panel input[list],:root[data-theme=light] .panel select{background:#22252a}
+.lab{display:flex;justify-content:space-between;align-items:center;gap:8px}.lab label{margin:0}.sw{display:flex;align-items:center;gap:6px;cursor:pointer;opacity:1!important;font-size:14px;white-space:nowrap;min-height:44px}.sw input{width:20px;height:20px;accent-color:var(--acc);margin:0}.off{opacity:.35}
+.hint{font-size:13px;line-height:1.5;opacity:.85;margin:6px 0 0}
+.addrow{display:flex;gap:8px}.addrow button{font:inherit;font-size:15px;border:0;border-radius:10px;padding:0 16px;min-height:44px;background:var(--acc);color:#fff;cursor:pointer;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{font:inherit;font-size:14px;border:1px solid #555a62;background:transparent;color:inherit;border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.more{grid-column:1/-1;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));border-top:1px solid #3a3e45;padding-top:14px}
+.more label{margin-bottom:4px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:4px 0 12px}
+.count{font-size:22px;font-weight:600}
+.count b{color:var(--acc2)}
+.bar select{width:auto;background:var(--card);color:var(--ink);border-color:var(--line)}
+#list{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));padding:0;margin:0;list-style:none}
+.apt{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.apt h2{font-size:19px;line-height:1.25;margin:0;font-weight:600}
+.addr{color:var(--mute);font-size:14px;margin:2px 0 0}
+.price{display:flex;gap:16px;flex-wrap:wrap;align-items:baseline}
+.price .big{font-size:26px;font-weight:600;color:var(--acc2)}
+.price span{font-size:14px;color:var(--mute)}
+.trip{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:15px}
+.trip dt{color:var(--mute)}
+.trip dd{margin:0}
+.meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden;display:flex}
+.meter i{display:block;height:100%}
+.meter .w{background:var(--mute)}.meter .r{background:var(--acc)}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.links a{flex:1 1 auto;text-align:center;text-decoration:none;font-size:14px;font-weight:500;padding:10px 12px;border-radius:10px;min-height:44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);color:var(--ink)}
+.links a.main{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--mute);margin-left:6px;white-space:nowrap}
+.mtr{font-size:14px;line-height:1.5;background:var(--bg);border-radius:10px;padding:8px 10px}.mtr .mh{color:var(--mute);font-size:13px}.mtr b{font-weight:600}
+.empty{background:var(--card);border-radius:16px;padding:24px;border:1px dashed var(--line)}
+#morebtn[hidden]{display:none}
+#morebtn{display:block;margin:16px auto;font:inherit;padding:12px 22px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;cursor:pointer}
+footer{color:var(--mute);font-size:14px;padding-top:20px;padding-bottom:40px}
+footer h3{font-size:15px;color:var(--ink);margin:0 0 6px}
+footer ul{margin:0;padding-left:18px}
+@media(prefers-reduced-motion:no-preference){.apt{transition:border-color .15s}.apt:hover{border-color:var(--mute)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>조건으로 아파트 찾기</h1>
+  <p class="sub">가장 가까운 역까지 거리, 그 역에서 서울 도착역까지 시간, 매매가로 거릅니다.</p>
+</header>
+<main>
+  <section class="panel" aria-label="검색 조건">
+    <div>
+      <label for="dest">도착역 (여러 개 고르면 가장 빨리 가는 역 기준)</label>
+      <div class="addrow"><input id="dest" list="stations" autocomplete="off" placeholder="역 이름 입력 후 추가"><button type="button" id="addb">추가</button></div>
+      <input type="hidden" id="dests" value="서울,마포,경복궁,광화문,왕십리,시청,종각">
+      <datalist id="stations"></datalist>
+      <div class="chips" id="quick"></div>
+    </div>
+    <div>
+      <div class="lab"><label for="ride">가까운 역 → 도착역 지하철 시간</label><label class="sw"><input type="checkbox" id="useRide" checked> 적용</label></div>
+      <span class="val num" id="rideV"></span>
+      <label class="sw"><input type="checkbox" id="noXfer"> 환승 없이 한 번에 가는 단지만</label>
+      <input type="range" id="ride" min="10" max="120" step="5" value="50">
+    </div>
+    <div>
+      <div class="lab"><label for="walk">아파트 → 가장 가까운 역 거리</label><label class="sw"><input type="checkbox" id="useWalk" checked> 적용</label></div>
+      <span class="val num" id="walkV"></span>
+      <input type="range" id="walk" min="100" max="1500" step="50" value="800">
+    </div>
+    <div>
+      <div class="lab"><label for="price">최대 매매가</label><label class="sw"><input type="checkbox" id="usePrice" checked> 적용</label></div>
+      <span class="val num" id="priceV"></span>
+      <input type="range" id="price" min="1" max="30" step="0.1" value="6.8">
+      <p class="hint" id="basisInfo"></p>
+    </div>
+    <div class="more">
+      <div><label for="basis">가격 기준</label>
+        <select id="basis"><option value="m">올해 국토부 실거래가 (가장 낮은 거래)</option><option value="mm">올해 국토부 실거래가 (중간값)</option><option value="z">직방시세 (고른 평형으로 환산)</option><option value="p">네이버 매물 호가 (확인된 단지만)</option></select></div>
+      <div><label for="hh">최소 세대수</label>
+        <select id="hh"><option value="0">상관없음</option><option value="300" selected>300세대 이상</option><option value="500">500세대 이상</option><option value="1000">1,000세대 이상</option><option value="2000">2,000세대 이상</option></select></div>
+      <div><label for="yr">준공연도</label>
+        <select id="yr"><option value="0">상관없음</option><option value="1995">1995년 이후</option><option value="2000">2000년 이후</option><option value="2005">2005년 이후</option><option value="2010">2010년 이후</option><option value="2015">2015년 이후</option><option value="2018">2018년 이후</option><option value="2020">2020년 이후</option><option value="2022">2022년 이후</option><option value="2024">2024년 이후</option><option value="2026">2026년 (올해 입주)</option></select></div>
+      <div><label for="area">평형</label>
+        <select id="area"><option value="0">상관없음</option><option value="57">24평형 이상 (전용 59㎡대)</option><option value="74">30평형 이상</option><option value="82">33평형 이상 (전용 84㎡대)</option><option value="95">38평형 이상</option><option value="100">40평형 이상 (전용 100㎡대)</option><option value="112">45평형 이상</option></select></div>
+      <div><label for="sort">정렬</label>
+        <select id="sort"><option value="total">총 시간 짧은 순</option><option value="price">가격 낮은 순</option><option value="walk">역 가까운 순</option><option value="new">새 아파트 순</option><option value="big">세대수 많은 순</option></select></div>
+      <div><label for="q">단지·지역 검색</label>
+        <input type="text" id="q" placeholder="예: 일산, 래미안" autocomplete="off"></div>
+    </div>
+  </section>
+
+  <div class="bar"><div class="count" id="count" aria-live="polite">불러오는 중…</div></div>
+  <ul id="list"></ul>
+  <button id="morebtn" hidden>더 보기</button>
+</main>
+<footer>
+  <h3>데이터 안내</h3>
+  <ul id="notes">
+    <li>올해 실거래가는 국토교통부 아파트 매매 실거래가(<span id="mYear">2026</span>년 계약, 해제된 거래 제외, <span id="mDate">12월 25일</span> 받음)를 단지 이름과 동으로 맞춘 것입니다. 거래 <span id="mCnt">23만 8천</span> 건 중 약 <span id="mPct">80</span>%를 단지에 맞췄고, 이름이 크게 다른 단지는 빠졌을 수 있어요. 가격 조건은 고른 평형 이상에서 올해 가장 낮게 거래된 값(또는 중간값)으로 비교합니다. 가장 낮은 거래는 저층이나 특수한 거래일 수 있어서 중간값도 함께 보여 줘요. 최근 한 달 거래는 신고 기한(30일)이 남아 아직 일부만 들어와 있어요. 매일 새벽 4시쯤 새 거래를 받아 저절로 반영해요.</li>
+    <li>단지 목록과 직방시세는 <span id="zDate">2026년 12월 25일</span> 직방에서 받은 수도권 아파트 약 <span id="zCnt">1만 1천</span> 곳(일주일마다 갱신)과, 12월 23~25일 네이버부동산에서 확인한 약 770곳을 합친 것입니다.</li>
+    <li>직방시세는 직방이 계산한 추정 시세로, 실거래가가 아닙니다. 범위는 단지에서 가장 싼 평형~가장 비싼 평형입니다. 평형을 고르면 평당 시세에 그 평형을 곱한 값으로 비교하고, 그 평형이 없어 보이는 단지는 뺍니다. 평형을 안 고르면 가장 싼 평형 기준이에요. 실제 거래와 매물은 직방·네이버 링크에서 확인하세요.</li>
+    <li>네이버 매물 호가는 네이버에서 확인한 약 770곳에만 있습니다. 실거래가는 모두 국토교통부 자료를 씁니다.</li>
+    <li>평형은 공급면적이 데이터에 없어 전용면적의 약 1.3배로 계산한 통상 평형입니다. 단지마다 1평 정도 다를 수 있어요.</li>
+    <li>역까지 거리는 모든 단지를 같은 방법으로 계산합니다: 가장 가까운 역까지 직선거리에 1.05를 곱한 추정치예요. 네이버 실제 도보거리가 있는 827곳과 비교해 맞춘 배율이고, 절반은 75m 안, 열에 여덟은 140m 안으로 맞았어요. 네이버 도보거리가 있는 단지는 카드에 참고로 함께 보여 주고, 정확한 길은 ‘역까지 도보’ 버튼으로 확인하세요.</li>
+    <li>지하철 시간은 노선도 기준 탑승·환승 시간 추정치이고, 처음 열차를 기다리는 시간은 빠져 있습니다.</li>
+  </ul>
+</footer>
+
+<script src="route.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const QUICK = ["서울", "마포", "경복궁", "광화문", "시청", "종각", "왕십리", "강남", "역삼", "삼성", "여의도", "잠실", "판교", "가산디지털단지", "마곡나루", "성수"];
+const KEY = "apt-finder-v1";
+const fields = ["noXfer", "useRide", "useWalk", "usePrice", "dests", "ride", "walk", "price", "basis", "hh", "yr", "area", "sort", "q"];
+let A = [], G = null, router = null, cache = {}, shown = 30, lastDest = "";
+const sel = () => [...new Set($("dests").value.split(",").map(x => x.trim().replace(/역$/, "")).filter(Boolean))];
+const setSel = l => { $("dests").value = l.join(","); };
+
+try { const s = JSON.parse(localStorage.getItem(KEY) || "{}"); if (s.dests === "서울,마포,경복궁,광화문") delete s.dests; if (!s.v2) { delete s.basis; }  for (const f of fields) if (s[f] != null && $(f)) { if ($(f).type === "checkbox") $(f).checked = !!s[f]; else $(f).value = s[f]; } } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ v2: 1, ...Object.fromEntries(fields.map(f => [f, $(f).type === "checkbox" ? $(f).checked : $(f).value])) })); } catch {} };
+
+const eok = v => { const x = Math.round(v * 100) / 100; const e = Math.floor(x), m = Math.round((x - e) * 10000); return e ? (m ? `${e}억 ${m.toLocaleString()}` : `${e}억`) : `${m.toLocaleString()}만`; };
+const pyeong = m2 => Math.round(m2 * 1.3 / 3.3058); // 전용 → 통상 평형(공급 기준, 전용의 약 1.3배로 추정)
+const PY = { 57: 24, 74: 30, 82: 33, 95: 38, 100: 40, 112: 45 };
+// 직방: 평당 시세 × 평형으로 환산. 그 평형이 없어 보이는 단지(최고가보다 한참 비쌈)는 0
+const zPrice = (a, area) => { if (!a.zp) return 0; if (!area) return a.zp[0]; const est = a.zp[2] * PY[area] / 10000; if (a.zp[1] && a.zp[1] < est * 0.9) return 0; return Math.max(est, a.zp[0]); };
+const mRows = (a, area) => (a.m || []).filter(r => !area || r[0] >= area);
+const mPrice = (a, area, k = 4) => { const r = mRows(a, area); return r.length ? Math.min(...r.map(x => x[k])) / 10000 : 0; };
+const priceOf = (a, b, area) => b === "m" ? mPrice(a, area) : b === "mm" ? mPrice(a, area, 6) : b === "p" ? a.p || 0 : (a.zp ? zPrice(a, area) : a.p || 0);
+
+function labels() {
+  $("rideV").innerHTML = `${$("ride").value}<small>분 이내</small>`;
+  $("walkV").innerHTML = `${(+$("walk").value).toLocaleString()}<small>m 이내 · 걸어서 약 ${Math.round($("walk").value / 67)}분</small>`;
+  $("priceV").innerHTML = `${eok(+$("price").value)}<small> 이하</small>`;
+  const PYL = { 57: "24평형", 74: "30평형", 82: "33평형", 95: "38평형", 100: "40평형", 112: "45평형" }, ar = $("area").value, pl = +ar ? `${PYL[ar]}(전용 ${ar}㎡) 이상` : "모든 평형";
+  const BI = {
+    m: `가격 기준: ${pl}에서 올해(2026년) 국토부에 신고된 매매 중 가장 낮은 거래가. 이 금액 이하로 올해 거래된 적이 있는 단지를 보여 줘요. 저층·특수한 거래가 섞일 수 있어요.`,
+    mm: `가격 기준: ${pl}의 평형별 올해 국토부 거래 중간값 중 가장 낮은 값. 보통 거래되는 가격에 가까워요.`,
+    z: `가격 기준: 직방 추정 시세(실거래 아님). ${+ar ? `평당 시세 × ${PYL[ar]}으로 환산하고, 그 평형이 없어 보이는 단지는 빼요.` : "평형을 안 고르면 단지에서 가장 싼 평형 시세예요."}`,
+    p: "가격 기준: 네이버부동산 매물 호가의 중간값. 네이버에서 확인한 약 770곳만 있어요."
+  };
+  $("basisInfo").textContent = $("usePrice").checked ? (BI[$("basis").value] || "") : "가격 조건을 쓰지 않아요.";
+  for (const [c, ids] of [["useRide", ["rideV", "ride"]], ["useWalk", ["walkV", "walk"]], ["usePrice", ["priceV", "price"]]]) for (const i of ids) { $(i).classList.toggle("off", !$(c).checked); if (i === ids[1]) $(i).disabled = !$(c).checked; }
+  const cur = sel(), all = [...new Set([...QUICK, ...cur])];
+  $("quick").innerHTML = all.map(x => `<button type="button" data-s="${esc(x)}" aria-pressed="${cur.includes(x)}">${esc(x)}</button>`).join("");
+}
+
+function times(dest) {
+  if (!router) return null;
+  if (!cache[dest]) cache[dest] = router(dest);
+  return cache[dest];
+}
+
+function render() {
+  labels(); save();
+  if (!A.length) return;
+  const want = sel(), dests = want.filter(d => G.st.some(s => s[0] === d)), bad = want.filter(d => !dests.includes(d));
+  const TT = dests.map(d => [d, times(d)]), known = dests.length > 0, key = dests.join(",");
+  if (key !== lastDest) { shown = 30; lastDest = key; }
+  const nx = $("noXfer").checked, uR = $("useRide").checked, uW = $("useWalk").checked, uP = $("usePrice").checked;
+  const ride = uR ? +$("ride").value : Infinity, walk = uW ? +$("walk").value : Infinity, max = uP ? +$("price").value + 1e-9 : Infinity, basis = $("basis").value;
+  const hh = +$("hh").value, yr = +$("yr").value, area = +$("area").value, q = $("q").value.trim();
+  let r = [];
+  for (const a of A) {
+    if (uR && (!known || a.si < 0)) continue;
+    let t = null, to = ""; if (a.si >= 0) for (const [d, T] of TT) { const v0 = T[a.si]; if (!v0) continue; const v = nx ? (v0.z < Infinity ? { m: v0.z, c: 0 } : null) : v0; if (v && (!t || v.m < t.m)) { t = v; to = d; } }
+    if (!t && (uR || nx)) continue;
+    const rm = t ? Math.round(t.m) : null, pr = priceOf(a, basis, area);
+    if (a.wd > walk || (uR && rm > ride) || (uP && (!pr || pr > max)) || a.h < hh || a.y < yr || (area && basis[0] !== "m" && (a.s ? a.s < area : basis !== "z" || !pr))) continue;
+    if (q && !(a.n + " " + a.a + " " + a.wn).includes(q)) continue;
+    r.push({ a, rm, rc: t ? t.c : 0, to, pr, ar: basis === "z" && a.zp ? area : 0, mr: basis[0] === "m" ? mRows(a, area).filter(x => !uP || x[basis === "mm" ? 6 : 4] / 10000 <= max) : [], mk: basis, tot: a.wm + (rm ?? 999) });
+  }
+  const s = $("sort").value;
+  r.sort(s === "price" ? (x, y) => (x.pr || 1e9) - (y.pr || 1e9) : s === "walk" ? (x, y) => x.a.wd - y.a.wd : s === "new" ? (x, y) => y.a.y - x.a.y : s === "big" ? (x, y) => y.a.h - x.a.h : (x, y) => x.tot - y.tot || x.pr - y.pr);
+  $("count").innerHTML = known || !uR ? `<b class="num">${r.length.toLocaleString()}</b>곳이 조건에 맞아요` + (bad.length ? ` <span class="tag">노선도에 없는 역: ${esc(bad.join(", "))}</span>` : "") : (want.length ? `고른 역을 노선도에서 찾지 못했어요` : `도착역을 하나 이상 골라 주세요`);
+  const L = $("list");
+  if (!r.length) { L.innerHTML = known || !uR ? `<li class="empty">맞는 단지가 없어요. 시간이나 거리, 가격 조건을 조금 넓혀 보세요.</li>` : `<li class="empty">목록에서 역 이름을 골라 주세요. 예: 강남, 여의도, 광화문</li>`; $("morebtn").hidden = true; $("morebtn").style.display = "none"; return; }
+  L.innerHTML = r.slice(0, shown).map(card).join("");
+  $("morebtn").hidden = r.length <= shown; $("morebtn").style.display = r.length <= shown ? "none" : "block";
+  $("morebtn").textContent = `더 보기 (${(r.length - shown).toLocaleString()}곳 남음)`;
+}
+
+const ymd = d => `${Math.floor(d / 100) % 100}월 ${d % 100}일`;
+function card({ a, rm, rc, to, pr, ar, mr, mk, tot }) {
+  const name = a.n || "이름 미확인 단지";
+  const dong = (a.a.split(" ").filter(w => /(동|읍|면|가)$/.test(w)).pop()) || a.a.split(" ").pop() || "";
+  const naver = a.i ? `https://fin.land.naver.com/complexes/${encodeURIComponent(a.i)}?tab=article` : `https://search.naver.com/search.naver?query=${encodeURIComponent(a.a.split(" ").slice(-1)[0] + " " + name + " 아파트 매매")}`;
+  const S = a.si >= 0 ? G.st[a.si] : null, sn = S ? S[0] + "역" : "";
+  const kwalk = S ? `https://map.kakao.com/link/by/walk/${encodeURIComponent(name)},${a.la},${a.lo}/${encodeURIComponent(sn)},${S[2]},${S[1]}` : "";
+  const nwalk = S ? `https://map.naver.com/p/directions/${a.lo},${a.la},${encodeURIComponent(name)},,/${S[1]},${S[2]},${encodeURIComponent(sn)},,/-/walk` : "";
+  const zig = a.z ? `https://www.zigbang.com/home/apt/danjis/${encodeURIComponent(a.z)}` : "";
+  const nmap = `https://map.naver.com/p/search/${encodeURIComponent((a.n ? a.n + " " : "") + dong + (a.n ? "" : " 아파트"))}`;
+  const kmap = `https://map.kakao.com/link/map/${encodeURIComponent(name)},${a.la},${a.lo}`;
+  const wPct = rm == null ? 100 : Math.round(a.wm / tot * 100);
+  return `<li class="apt">
+    <div><h2>${esc(name)}</h2><p class="addr">${esc(a.a)} · ${esc(a.y)}년 · ${esc(a.h.toLocaleString())}세대</p></div>
+    <div class="price">${mr && mr.length ? `<div class="mtr"><div class="mh">올해 국토부 실거래</div>${mr.slice(0, 4).map(x => `<div><b>약 ${esc(pyeong(x[0]))}평형</b> (전용 ${esc(x[0])}㎡) ${esc(eok(x[4] / 10000))}${x[5] > x[4] ? "~" + esc(eok(x[5] / 10000)) : ""} · 중간 ${esc(eok(x[6] / 10000))} · ${esc(x[1])}건 · 최근 ${esc(ymd(x[2]))} ${esc(eok(x[3] / 10000))}</div>`).join("")}</div>` : ""}
+    <div class="big num">${mr && mr.length ? `<small style="font-size:14px;color:var(--mute)">${mk === "mm" ? "올해 중간값 " : "올해 최저 "}</small>` : ""}${pr ? (ar ? "약 " : "") + esc(eok(Math.round(pr * 100) / 100)) : "가격 정보 없음"}${ar ? `<small style="font-size:14px;color:var(--mute)"> ${esc(PY[ar])}평형 환산</small>` : ""}</div>
+      <span>${a.zp ? `직방시세 ${esc(eok(a.zp[0]))}~${esc(eok(a.zp[1]))}${a.zp[2] ? `, 평당 ${esc(a.zp[2].toLocaleString())}만` : ""}` : ""}${a.zp && a.p ? " · " : ""}${a.p ? `네이버 호가 중위 ${esc(eok(a.p))}` : ""}${a.s ? ` · 약 ${esc(pyeong(a.s))}평형 (전용 ${esc(a.s)}㎡)` : ""}</span></div>
+    <dl class="trip">
+      <dt>가까운 역</dt><dd>${esc(a.wn)} 약 <span class="num">${esc(a.wd.toLocaleString())}m</span>, 걸어서 약 ${esc(a.wm)}분${a.nw ? `<br><span class="tag" style="margin:0">네이버 도보 ${esc(a.nw[2])} ${esc(a.nw[0].toLocaleString())}m · ${esc(a.nw[1])}분</span>` : ""}</dd>
+      ${rm == null ? `<dt>지하철</dt><dd>고른 도착역까지 노선을 찾지 못했어요</dd>` : `<dt>지하철</dt><dd>${esc(to)}역까지 <span class="num">${esc(rm)}</span>분${rc ? `, 환승 ${esc(rc)}번` : ", 환승 없음"}</dd>
+      <dt>합계</dt><dd>약 <span class="num">${esc(tot)}</span>분</dd>`}
+    </dl>
+    <div class="meter" aria-hidden="true"><i class="w" style="width:${wPct}%"></i><i class="r" style="width:${100 - wPct}%"></i></div>
+    <div class="links">
+      <a class="main" href="${esc(naver)}" target="_blank" rel="noopener">${a.i ? "네이버부동산 매물" : "네이버 검색"}</a>
+      ${zig ? `<a href="${esc(zig)}" target="_blank" rel="noopener">직방</a>` : ""}
+      <a href="${esc(nmap)}" target="_blank" rel="noopener">네이버지도</a>
+      <a href="${esc(kmap)}" target="_blank" rel="noopener">카카오맵</a>
+      ${S ? `<a href="${esc(kwalk)}" target="_blank" rel="noopener">역까지 도보 (카카오)</a><a href="${esc(nwalk)}" target="_blank" rel="noopener">역까지 도보 (네이버)</a>` : ""}
+    </div>
+  </li>`;
+}
+
+$("quick").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const l = sel(), x = b.dataset.s; setSel(l.includes(x) ? l.filter(y => y !== x) : [...l, x]); render(); });
+const addDest = () => { const x = $("dest").value.trim().replace(/역$/, ""); if (!x) return; const l = sel(); if (!l.includes(x)) setSel([...l, x]); $("dest").value = ""; render(); };
+$("addb").addEventListener("click", addDest);
+$("dest").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addDest(); } });
+$("dest").addEventListener("change", () => { const x = $("dest").value.trim().replace(/역$/, ""); if (G && G.st.some(s => s[0] === x)) addDest(); });
+const fresh = () => { shown = 30; render(); };
+for (const f of fields.filter(f => f !== "dests")) { $(f).addEventListener("input", fresh); $(f).addEventListener("change", fresh); }
+$("morebtn").addEventListener("click", () => { shown += 30; render(); });
+
+Promise.all(["apts.json", "graph.json"].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); })))
+  .then(([a, g]) => {
+    A = a; G = g; router = makeRouter(g);
+    // stations offered as destinations: Seoul and the stations right around it
+    const names = [...new Set(g.st.filter(s => s[1] > 126.76 && s[1] < 127.2 && s[2] > 37.42 && s[2] < 37.72).map(s => s[0]))].sort((x, y) => x.localeCompare(y, "ko"));
+    $("stations").innerHTML = names.map(n => `<option value="${esc(n)}">`).join("");
+    render();
+  })
+  .catch(() => { $("count").textContent = "데이터를 불러오지 못했어요. 페이지를 새로 고쳐 주세요."; });
+fetch("meta.json").then(r => r.ok ? r.json() : null).then(m => {
+  if (!m) return;
+  const md = d => { const [y, mo, da] = d.split("-").map(Number); return `${mo}월 ${da}일`; }, man = n => n >= 1e4 ? `${Math.floor(n / 1e4)}만${Math.floor(n % 1e4 / 1000) ? " " + Math.floor(n % 1e4 / 1000) + "천" : ""}` : n.toLocaleString();
+  if (m.molitDate) { $("mYear").textContent = m.molitYear; $("mDate").textContent = md(m.molitDate); $("mCnt").textContent = man(m.trades); $("mPct").textContent = Math.round(m.matched / m.trades * 100); }
+  if (m.zigDate) { const [y] = m.zigDate.split("-"); $("zDate").textContent = `${y}년 ${md(m.zigDate)}`; }
+  if (m.total) $("zCnt").textContent = man(m.total);
+}).catch(() => {});
+labels();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
